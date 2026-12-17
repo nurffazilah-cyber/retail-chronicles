@@ -1,0 +1,376 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Retail Chronicles</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7ead7;color:#352d35;font:15px system-ui}
+header{background:#fffaf2;padding:14px;text-align:center;border-bottom:2px solid #dfcbb4}
+h1{margin:0;color:#bd3545;font-size:23px}
+small{color:#766b70}
+main{max-width:850px;margin:auto;padding:12px}
+.stats,.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.stats span{background:#fffaf2;border-radius:20px;padding:8px 12px;font-size:12px;font-weight:bold}
+canvas{width:100%;height:auto;background:#eee1ce;border-radius:14px;touch-action:none;border:2px solid #d8c5ac}
+.panel{background:#fffaf2;padding:14px;border-radius:14px;margin-top:12px}
+.btn{border:0;border-radius:10px;padding:12px 15px;background:#eee1d2;font-weight:bold;color:#40343a}
+.red{background:#bd3545;color:white}
+.message{min-height:40px;font-size:14px;line-height:1.5}
+.hint{font-size:12px;color:#766b70;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+<h1>RETAIL CHRONICLES</h1>
+<small>SERBA JIMAT · YOUR RETAIL LIFE</small>
+</header>
+
+<main>
+<div class="stats">
+<span>DAY 01 · 9:00 AM</span>
+<span>⭐ XP: <b id="xp">0</b></span>
+<span>💰 RM <b id="cash">0</b></span>
+<span>🧹 Clean: <b id="clean">70</b>%</span>
+</div>
+
+<canvas id="game" width="800" height="500"></canvas>
+
+<p class="hint">
+PHONE: Tap the floor to walk. Drag scattered items to the bottom cleaning zone.
+COMPUTER: Use WASD or arrow keys.
+</p>
+
+<div class="panel">
+<b>YOUR TEAM</b>
+<div class="controls">
+<button class="btn red" id="you">Player</button>
+<button class="btn" id="jiela">Jiela 🧕</button>
+<button class="btn" id="paan">Paan 👨</button>
+</div>
+<div class="controls">
+<button class="btn" id="up">▲</button>
+<button class="btn" id="left">◀</button>
+<button class="btn" id="down">▼</button>
+<button class="btn" id="right">▶</button>
+</div>
+</div>
+
+<div class="panel">
+<b>TODAY'S TASK</b>
+<p class="message" id="msg">
+Welcome to Serba Jimat! Jiela: "Jom, kita buka kedai. Pastikan aisle bersih sebelum customer masuk!"
+</p>
+<div class="controls">
+<button class="btn red" id="interact">Interact</button>
+<button class="btn" id="cashier">Cashier Game</button>
+<button class="btn" id="complaint">Customer Complaint</button>
+<button class="btn" id="cleanBtn">Quick Clean</button>
+</div>
+</div>
+</main>
+
+<script>
+const c=document.getElementById('game');
+const g=c.getContext('2d');
+const $=id=>document.getElementById(id);
+
+let p={x:400,y:410,tx:400,ty:410};
+let xp=0,cash=0,clean=70,active='you',drag=null,keys={};
+
+let items=[
+{x:190,y:320,t:'🔩'},
+{x:620,y:350,t:'📦'},
+{x:700,y:260,t:'🟠'}
+];
+
+let npcs=[
+{x:330,y:405,n:'Jiela',t:'j'},
+{x:500,y:405,n:'Paan',t:'p'}
+];
+
+let customers=[
+{x:280,y:270,n:'Kak Mira'},
+{x:550,y:270,n:'Abang Din'}
+];
+
+function box(x,y,w,h,col){
+g.fillStyle=col;
+g.fillRect(x,y,w,h);
+}
+
+function person(x,y,name,kind){
+g.fillStyle='#34343e';
+g.fillRect(x-12,y-4,10,25);
+g.fillRect(x+3,y-4,10,25);
+
+g.fillStyle='#fff';
+g.fillRect(x-18,y-35,36,35);
+
+g.fillStyle='#bd3545';
+g.fillRect(x-18,y-20,36,20);
+
+g.fillStyle=kind==='j'?'#273149':
+kind==='p'?'#29252a':'#e6b995';
+
+g.beginPath();
+g.arc(x,y-47,19,0,7);
+g.fill();
+
+g.fillStyle='#30282a';
+g.fillRect(x-7,y-49,3,3);
+g.fillRect(x+6,y-49,3,3);
+
+g.fillStyle='#352d35';
+g.font='bold 12px system-ui';
+g.textAlign='center';
+g.fillText(name,x,y-74);
+}
+
+function draw(){
+box(0,0,800,500,'#eee1ce');
+
+g.strokeStyle='#dfd1bd';
+
+for(let x=0;x<800;x+=40){
+g.beginPath();
+g.moveTo(x,0);
+g.lineTo(x,500);
+g.stroke();
+}
+
+for(let y=0;y<500;y+=40){
+g.beginPath();
+g.moveTo(0,y);
+g.lineTo(800,y);
+g.stroke();
+}
+
+box(140,18,520,48,'#bd3545');
+
+g.fillStyle='white';
+g.font='bold 27px system-ui';
+g.textAlign='center';
+g.fillText('SERBA JIMAT',400,51);
+
+box(35,110,190,110,'#b78b60');
+box(575,110,190,110,'#8b9d7c');
+
+g.fillStyle='white';
+g.font='bold 17px system-ui';
+g.fillText('HARDWARE',130,175);
+g.fillText('KITCHEN & PLASTIC',670,175);
+
+box(295,345,210,65,'#c87970');
+
+g.fillStyle='white';
+g.fillText('CASHIER',400,383);
+
+g.fillStyle='#bca68d';
+g.fillRect(0,465,800,35);
+
+g.fillStyle='white';
+g.font='bold 13px system-ui';
+g.fillText('CLEANING ZONE — DROP ITEMS HERE',400,487);
+
+items.forEach(o=>{
+if(!o.done){
+g.font='27px system-ui';
+g.fillText(o.t,o.x,o.y);
+}
+});
+
+customers.forEach(o=>{
+if(!o.done)person(o.x,o.y,o.n,'customer');
+});
+
+npcs.forEach(o=>person(o.x,o.y,o.n,o.t));
+person(p.x,p.y,'YOU','you');
+}
+
+function update(){
+let dx=p.tx-p.x;
+let dy=p.ty-p.y;
+let d=Math.hypot(dx,dy);
+
+if(d>2){
+p.x+=dx/d*Math.min(3,d);
+p.y+=dy/d*Math.min(3,d);
+}
+
+if(keys.ArrowUp||keys.w)p.y-=3;
+if(keys.ArrowDown||keys.s)p.y+=3;
+if(keys.ArrowLeft||keys.a)p.x-=3;
+if(keys.ArrowRight||keys.d)p.x+=3;
+
+p.x=Math.max(20,Math.min(780,p.x));
+p.y=Math.max(90,Math.min(455,p.y));
+
+draw();
+requestAnimationFrame(update);
+}
+
+function stats(){
+$('xp').textContent=xp;
+$('cash').textContent=cash;
+$('clean').textContent=clean;
+}
+
+function msg(t){
+$('msg').textContent=t;
+}
+
+function point(e){
+let r=c.getBoundingClientRect();
+return{
+x:(e.clientX-r.left)*800/r.width,
+y:(e.clientY-r.top)*500/r.height
+};
+}
+
+c.onpointerdown=e=>{
+let q=point(e);
+
+let o=items.find(a=>
+!a.done&&Math.hypot(a.x-q.x,a.y-q.y)<30
+);
+
+if(o){
+drag=o;
+c.setPointerCapture(e.pointerId);
+}else{
+p.tx=q.x;
+p.ty=q.y;
+}
+};
+
+c.onpointermove=e=>{
+if(drag){
+let q=point(e);
+drag.x=q.x;
+drag.y=q.y;
+draw();
+}
+};
+
+c.onpointerup=()=>{
+if(drag){
+if(drag.y>450){
+drag.done=true;
+xp+=5;
+clean=Math.min(100,clean+10);
+msg('Nice work! Aisle cleaned. +5 XP');
+}else{
+msg('Drag the item down to the cleaning zone!');
+}
+drag=null;
+stats();
+draw();
+}
+};
+
+onkeydown=e=>keys[e.key]=true;
+onkeyup=e=>keys[e.key]=false;
+
+$('you').onclick=()=>{
+active='you';
+p.x=400;
+p.y=410;
+msg('You are controlling your new staff member.');
+};
+
+$('jiela').onclick=()=>{
+active='j';
+p.x=330;
+p.y=405;
+msg('Jiela: "Customer first, okay? Senyum dan bantu mereka."');
+};
+
+$('paan').onclick=()=>{
+active='p';
+p.x=500;
+p.y=405;
+msg('Paan: "Pastikan barang ikut kategori. Jangan lupa FIFO!"');
+};
+
+['up','down','left','right'].forEach(id=>{
+let k={
+up:'ArrowUp',
+down:'ArrowDown',
+left:'ArrowLeft',
+right:'ArrowRight'
+}[id];
+
+let b=$(id);
+
+b.onpointerdown=e=>{
+e.preventDefault();
+keys[k]=true;
+};
+
+['pointerup','pointerleave','pointercancel'].forEach(v=>{
+b.addEventListener(v,()=>keys[k]=false);
+});
+});
+
+$('interact').onclick=()=>{
+xp+=2;
+stats();
+msg('Jiela: "Good job! Kita buat kerja sama-sama. Sikit-sikit, lama-lama siap."');
+};
+
+$('cashier').onclick=()=>{
+if(confirm('Customer pays RM20 for an item costing RM12.50. Change?')){
+cash+=7.5;
+xp+=10;
+stats();
+msg('Correct! RM7.50 change. Customer says thank you! +10 XP');
+}
+};
+
+$('complaint').onclick=()=>{
+if(confirm('Abang Din: Shelf says RM9.90 but cashier scans RM12.90. Check the price tag?')){
+xp+=10;
+stats();
+msg('You apologise, check the shelf label and report the mismatch. +10 XP');
+}
+};
+
+$('cleanBtn').onclick=()=>{
+let o=items.find(a=>!a.done);
+
+if(o){
+o.done=true;
+xp+=3;
+clean=Math.min(100,clean+8);
+stats();
+draw();
+msg('Area cleaned! +3 XP');
+}else{
+msg('The store is clean. Well done!');
+}
+};
+
+try{
+let s=JSON.parse(localStorage.getItem('rcsave'));
+
+if(s){
+xp=s.xp||0;
+cash=s.cash||0;
+clean=s.clean||70;
+}
+}catch(e){}
+
+setInterval(()=>{
+try{
+localStorage.setItem('rcsave',JSON.stringify({xp,cash,clean}));
+}catch(e){}
+},2000);
+
+stats();
+update();
+</script>
+</body>
+</html>

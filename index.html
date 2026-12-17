@@ -4,22 +4,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Retail Chronicles</title>
+<meta name="theme-color" content="#f7ead7">
+<title>Retail Chronicles V2</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f7ead7;color:#352d35;font:15px system-ui}
-header{background:#fffaf2;padding:14px;text-align:center;border-bottom:2px solid #dfcbb4}
-h1{margin:0;color:#bd3545;font-size:23px}
-small{color:#766b70}
+header{background:#fffaf2;padding:13px;text-align:center;border-bottom:2px solid #dfcbb4}
+h1{margin:0;color:#bd3545;font-size:22px}
+small,.hint{color:#766b70}
 main{max-width:850px;margin:auto;padding:12px}
 .stats,.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.stats span{background:#fffaf2;border-radius:20px;padding:8px 12px;font-size:12px;font-weight:bold}
-canvas{width:100%;height:auto;background:#eee1ce;border-radius:14px;touch-action:none;border:2px solid #d8c5ac}
+.stats span{background:#fffaf2;border-radius:20px;padding:8px 11px;font-size:12px;font-weight:bold}
+canvas{display:block;width:100%;height:auto;background:#eee1ce;border-radius:14px;touch-action:none;border:2px solid #d8c5ac}
 .panel{background:#fffaf2;padding:14px;border-radius:14px;margin-top:12px}
-.btn{border:0;border-radius:10px;padding:12px 15px;background:#eee1d2;font-weight:bold;color:#40343a}
+.btn{border:0;border-radius:10px;padding:12px 15px;background:#eee1d2;font-weight:bold;color:#40343a;touch-action:manipulation}
 .red{background:#bd3545;color:white}
 .message{min-height:40px;font-size:14px;line-height:1.5}
-.hint{font-size:12px;color:#766b70;line-height:1.5}
+.hint{font-size:12px;line-height:1.5}
+.selected{outline:3px solid #e3ae45}
 </style>
 </head>
 <body>
@@ -27,28 +29,32 @@ canvas{width:100%;height:auto;background:#eee1ce;border-radius:14px;touch-action
 <h1>RETAIL CHRONICLES</h1>
 <small>SERBA JIMAT · YOUR RETAIL LIFE</small>
 </header>
-
 <main>
 <div class="stats">
 <span>DAY 01 · 9:00 AM</span>
 <span>⭐ XP: <b id="xp">0</b></span>
 <span>💰 RM <b id="cash">0</b></span>
 <span>🧹 Clean: <b id="clean">70</b>%</span>
+<span>ACTIVE: <b id="activeName">JIELA</b></span>
 </div>
 
 <canvas id="game" width="800" height="500"></canvas>
 
 <p class="hint">
 PHONE: Tap the floor to walk. Drag scattered items to the bottom cleaning zone.
-COMPUTER: Use WASD or arrow keys.
+COMPUTER: WASD / arrow keys. Choose Jiela or Paan below.
 </p>
 
 <div class="panel">
-<b>YOUR TEAM</b>
+<b>CHOOSE PLAYABLE CHARACTER</b>
 <div class="controls">
-<button class="btn red" id="you">Player</button>
-<button class="btn" id="jiela">Jiela 🧕</button>
-<button class="btn" id="paan">Paan 👨</button>
+<button class="btn red selected" id="jiela">🧕 Play as Jiela</button>
+<button class="btn" id="paan">👨 Play as Paan</button>
+</div>
+<div class="hint">
+Only two playable characters: Jiela and Paan.
+The character you don't select remains visible in the store as an NPC.
+Each character keeps their own position.
 </div>
 <div class="controls">
 <button class="btn" id="up">▲</button>
@@ -61,10 +67,10 @@ COMPUTER: Use WASD or arrow keys.
 <div class="panel">
 <b>TODAY'S TASK</b>
 <p class="message" id="msg">
-Welcome to Serba Jimat! Jiela: "Jom, kita buka kedai. Pastikan aisle bersih sebelum customer masuk!"
+Jiela: "Jom, kita buka kedai. Pastikan aisle bersih sebelum customer masuk!"
 </p>
 <div class="controls">
-<button class="btn red" id="interact">Interact</button>
+<button class="btn red" id="interact">Talk / Interact</button>
 <button class="btn" id="cashier">Cashier Game</button>
 <button class="btn" id="complaint">Customer Complaint</button>
 <button class="btn" id="cleanBtn">Quick Clean</button>
@@ -73,27 +79,33 @@ Welcome to Serba Jimat! Jiela: "Jom, kita buka kedai. Pastikan aisle bersih sebe
 </main>
 
 <script>
+(()=>{
 const c=document.getElementById('game');
 const g=c.getContext('2d');
 const $=id=>document.getElementById(id);
 
-let p={x:400,y:410,tx:400,ty:410};
-let xp=0,cash=0,clean=70,active='you',drag=null,keys={};
+const chars={
+j:{
+name:'Jiela',x:330,y:405,tx:330,ty:405,kind:'j'
+},
+p:{
+name:'Paan',x:500,y:405,tx:500,ty:405,kind:'p'
+}
+};
+
+let active='j';
+let xp=0,cash=0,clean=70;
+let drag=null,keys={};
 
 let items=[
-{x:190,y:320,t:'🔩'},
-{x:620,y:350,t:'📦'},
-{x:700,y:260,t:'🟠'}
-];
-
-let npcs=[
-{x:330,y:405,n:'Jiela',t:'j'},
-{x:500,y:405,n:'Paan',t:'p'}
+{x:190,y:320,t:'🔩',done:false},
+{x:620,y:350,t:'📦',done:false},
+{x:700,y:260,t:'🟠',done:false}
 ];
 
 let customers=[
-{x:280,y:270,n:'Kak Mira'},
-{x:550,y:270,n:'Abang Din'}
+{x:280,y:270,n:'Kak Mira',done:false},
+{x:550,y:270,n:'Abang Din',done:false}
 ];
 
 function box(x,y,w,h,col){
@@ -101,38 +113,78 @@ g.fillStyle=col;
 g.fillRect(x,y,w,h);
 }
 
-function person(x,y,name,kind){
-g.fillStyle='#34343e';
-g.fillRect(x-12,y-4,10,25);
-g.fillRect(x+3,y-4,10,25);
+function person(x,y,name,kind,isActive=false){
+g.save();
+g.translate(x,y);
 
-g.fillStyle='#fff';
-g.fillRect(x-18,y-35,36,35);
-
-g.fillStyle='#bd3545';
-g.fillRect(x-18,y-20,36,20);
-
-g.fillStyle=kind==='j'?'#273149':
-kind==='p'?'#29252a':'#e6b995';
-
+g.fillStyle='#0002';
 g.beginPath();
-g.arc(x,y-47,19,0,7);
+g.ellipse(0,24,19,6,0,0,Math.PI*2);
 g.fill();
 
+g.fillStyle='#34343e';
+g.fillRect(-11,0,9,24);
+g.fillRect(3,0,9,24);
+
+g.fillStyle='#fff';
+g.fillRect(-17,-34,34,35);
+
+g.fillStyle='#bd3545';
+g.fillRect(-17,-19,34,20);
+
+if(kind==='j'){
+g.fillStyle='#263149';
+g.beginPath();
+g.arc(0,-48,19,Math.PI,Math.PI*2);
+g.lineTo(20,-18);
+g.lineTo(-20,-18);
+g.closePath();
+g.fill();
+
+g.fillStyle='#e8bda5';
+g.beginPath();
+g.arc(0,-47,13,0,Math.PI*2);
+g.fill();
+}else{
+g.fillStyle='#e0ad89';
+g.beginPath();
+g.arc(0,-47,17,0,Math.PI*2);
+g.fill();
+
+g.fillStyle='#29252a';
+g.beginPath();
+g.arc(0,-54,17,Math.PI,Math.PI*2);
+g.fill();
+}
+
 g.fillStyle='#30282a';
-g.fillRect(x-7,y-49,3,3);
-g.fillRect(x+6,y-49,3,3);
+g.fillRect(-6,-49,3,3);
+g.fillRect(5,-49,3,3);
 
 g.fillStyle='#352d35';
 g.font='bold 12px system-ui';
 g.textAlign='center';
-g.fillText(name,x,y-74);
+g.fillText(name,0,-75);
+
+if(isActive){
+g.strokeStyle='#e2a62c';
+g.lineWidth=3;
+g.beginPath();
+g.arc(0,-27,25,0,Math.PI*2);
+g.stroke();
+
+g.fillStyle='#bd3545';
+g.font='bold 10px system-ui';
+g.fillText('PLAYING',0,42);
+}
+g.restore();
 }
 
 function draw(){
 box(0,0,800,500,'#eee1ce');
 
 g.strokeStyle='#dfd1bd';
+g.lineWidth=1;
 
 for(let x=0;x<800;x+=40){
 g.beginPath();
@@ -164,7 +216,6 @@ g.fillText('HARDWARE',130,175);
 g.fillText('KITCHEN & PLASTIC',670,175);
 
 box(295,345,210,65,'#c87970');
-
 g.fillStyle='white';
 g.fillText('CASHIER',400,383);
 
@@ -183,39 +234,21 @@ g.fillText(o.t,o.x,o.y);
 });
 
 customers.forEach(o=>{
-if(!o.done)person(o.x,o.y,o.n,'customer');
+if(!o.done){
+person(o.x,o.y,o.n,'c');
+}
 });
 
-npcs.forEach(o=>person(o.x,o.y,o.n,o.t));
-person(p.x,p.y,'YOU','you');
-}
-
-function update(){
-let dx=p.tx-p.x;
-let dy=p.ty-p.y;
-let d=Math.hypot(dx,dy);
-
-if(d>2){
-p.x+=dx/d*Math.min(3,d);
-p.y+=dy/d*Math.min(3,d);
-}
-
-if(keys.ArrowUp||keys.w)p.y-=3;
-if(keys.ArrowDown||keys.s)p.y+=3;
-if(keys.ArrowLeft||keys.a)p.x-=3;
-if(keys.ArrowRight||keys.d)p.x+=3;
-
-p.x=Math.max(20,Math.min(780,p.x));
-p.y=Math.max(90,Math.min(455,p.y));
-
-draw();
-requestAnimationFrame(update);
+Object.entries(chars).forEach(([id,ch])=>{
+person(ch.x,ch.y,ch.name,ch.kind,id===active);
+});
 }
 
 function stats(){
 $('xp').textContent=xp;
 $('cash').textContent=cash;
 $('clean').textContent=clean;
+$('activeName').textContent=chars[active].name.toUpperCase();
 }
 
 function msg(t){
@@ -230,7 +263,13 @@ y:(e.clientY-r.top)*500/r.height
 };
 }
 
-c.onpointerdown=e=>{
+function moveTo(x,y){
+let ch=chars[active];
+ch.tx=Math.max(20,Math.min(780,x));
+ch.ty=Math.max(90,Math.min(455,y));
+}
+
+c.addEventListener('pointerdown',e=>{
 let q=point(e);
 
 let o=items.find(a=>
@@ -241,22 +280,22 @@ if(o){
 drag=o;
 c.setPointerCapture(e.pointerId);
 }else{
-p.tx=q.x;
-p.ty=q.y;
+moveTo(q.x,q.y);
 }
-};
+});
 
-c.onpointermove=e=>{
+c.addEventListener('pointermove',e=>{
 if(drag){
 let q=point(e);
 drag.x=q.x;
 drag.y=q.y;
 draw();
 }
-};
+});
 
-c.onpointerup=()=>{
-if(drag){
+function endDrag(){
+if(!drag)return;
+
 if(drag.y>450){
 drag.done=true;
 xp+=5;
@@ -265,35 +304,71 @@ msg('Nice work! Aisle cleaned. +5 XP');
 }else{
 msg('Drag the item down to the cleaning zone!');
 }
+
 drag=null;
 stats();
 draw();
 }
-};
 
-onkeydown=e=>keys[e.key]=true;
-onkeyup=e=>keys[e.key]=false;
+c.addEventListener('pointerup',endDrag);
+c.addEventListener('pointercancel',endDrag);
 
-$('you').onclick=()=>{
-active='you';
-p.x=400;
-p.y=410;
-msg('You are controlling your new staff member.');
-};
+function tick(){
+let ch=chars[active];
 
-$('jiela').onclick=()=>{
-active='j';
-p.x=330;
-p.y=405;
-msg('Jiela: "Customer first, okay? Senyum dan bantu mereka."');
-};
+let dx=ch.tx-ch.x;
+let dy=ch.ty-ch.y;
+let d=Math.hypot(dx,dy);
 
-$('paan').onclick=()=>{
-active='p';
-p.x=500;
-p.y=405;
-msg('Paan: "Pastikan barang ikut kategori. Jangan lupa FIFO!"');
-};
+if(d>2){
+ch.x+=dx/d*Math.min(3,d);
+ch.y+=dy/d*Math.min(3,d);
+}
+
+if(keys.ArrowUp||keys.w||keys.W)ch.y-=2.7;
+if(keys.ArrowDown||keys.s||keys.S)ch.y+=2.7;
+if(keys.ArrowLeft||keys.a||keys.A)ch.x-=2.7;
+if(keys.ArrowRight||keys.d||keys.D)ch.x+=2.7;
+
+ch.x=Math.max(20,Math.min(780,ch.x));
+ch.y=Math.max(90,Math.min(455,ch.y));
+
+draw();
+requestAnimationFrame(tick);
+}
+
+window.addEventListener('keydown',e=>{
+keys[e.key]=true;
+});
+
+window.addEventListener('keyup',e=>{
+keys[e.key]=false;
+});
+
+function select(id){
+active=id;
+
+let ch=chars[id];
+ch.tx=ch.x;
+ch.ty=ch.y;
+
+$('jiela').classList.toggle('red',id==='j');
+$('jiela').classList.toggle('selected',id==='j');
+
+$('paan').classList.toggle('red',id==='p');
+$('paan').classList.toggle('selected',id==='p');
+
+stats();
+
+msg(id==='j'
+?'You are playing as Jiela. Paan is now an NPC.'
+:'You are playing as Paan. Jiela is now an NPC.');
+
+draw();
+}
+
+$('jiela').onclick=()=>select('j');
+$('paan').onclick=()=>select('p');
 
 ['up','down','left','right'].forEach(id=>{
 let k={
@@ -305,24 +380,27 @@ right:'ArrowRight'
 
 let b=$(id);
 
-b.onpointerdown=e=>{
+b.addEventListener('pointerdown',e=>{
 e.preventDefault();
 keys[k]=true;
-};
+});
 
-['pointerup','pointerleave','pointercancel'].forEach(v=>{
-b.addEventListener(v,()=>keys[k]=false);
+['pointerup','pointerleave','pointercancel'].forEach(ev=>{
+b.addEventListener(ev,()=>keys[k]=false);
 });
 });
 
 $('interact').onclick=()=>{
 xp+=2;
 stats();
-msg('Jiela: "Good job! Kita buat kerja sama-sama. Sikit-sikit, lama-lama siap."');
+
+msg(active==='j'
+?'Jiela: "Jom, kita bantu customer dulu!"'
+:'Paan: "Kita check stok dan FIFO dulu!"');
 };
 
 $('cashier').onclick=()=>{
-if(confirm('Customer pays RM20 for an item costing RM12.50. Change?')){
+if(confirm('Customer pays RM20 for an item costing RM12.50. How much change?')){
 cash+=7.5;
 xp+=10;
 stats();
@@ -354,7 +432,7 @@ msg('The store is clean. Well done!');
 };
 
 try{
-let s=JSON.parse(localStorage.getItem('rcsave'));
+let s=JSON.parse(localStorage.getItem('rcsave-v2'));
 
 if(s){
 xp=s.xp||0;
@@ -365,12 +443,14 @@ clean=s.clean||70;
 
 setInterval(()=>{
 try{
-localStorage.setItem('rcsave',JSON.stringify({xp,cash,clean}));
+localStorage.setItem('rcsave-v2',JSON.stringify({xp,cash,clean}));
 }catch(e){}
 },2000);
 
 stats();
-update();
+draw();
+requestAnimationFrame(tick);
+})();
 </script>
 </body>
 </html>

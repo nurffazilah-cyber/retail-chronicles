@@ -1,19 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Retail Chronicles — Rounded Chibi Preview</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Retail Chronicles — Character Personality Preview</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9e1d2;font-family:system-ui,-apple-system,sans-serif;color:#263238}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
-.hud{position:fixed;z-index:2;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.panel{background:rgba(255,250,240,.94);border:1px solid #796b552b;border-radius:14px;padding:9px 12px;box-shadow:0 4px 18px #5d514022;font-size:13px;font-weight:650}.brand{font-size:15px;color:#b82f2b}.stats{display:flex;gap:7px}.bottom{position:fixed;z-index:2;bottom:12px;left:12px;right:12px;display:flex;align-items:end;justify-content:space-between;gap:10px}.message{max-width:48%;line-height:1.35}.controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:end}button{border:0;border-radius:12px;padding:11px 13px;background:#fff9ed;color:#263238;font-weight:700;box-shadow:0 3px 12px #42372930;font-size:13px}button.primary{background:#d9473f;color:white}button:active{transform:scale(.97)}
-@media(max-width:600px){.panel{padding:8px 9px;font-size:11px}.brand{font-size:13px}.bottom{align-items:end}.message{max-width:38%;font-size:12px}.controls{max-width:60%}button{padding:10px;font-size:12px}}
-</style>
-</head>
-<body>
+.hud{position:fixed;z-index:2;left:12px;right:12px;top:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}.panel{background:rgba(255,250,240,.94);border:1px solid #796b552b;border-radius:14px;padding:9px 12px;box-shadow:0 4px 18px #5d514022;font-size:13px;font-weight:650}.brand{font-size:15px;color:#b82f2b}.stats{display:flex;gap:7px}.bottom{position:fixed;z-index:2;bottom:12px;left:12px;right:12px;display:flex;align-items:end;justify-content:space-between;gap:10px}.message{max-width:42%;line-height:1.35}.controls{display:flex;gap:7px;flex-wrap:wrap;justify-content:end}button{border:0;border-radius:12px;padding:11px 13px;background:#fff9ed;color:#263238;font-weight:700;box-shadow:0 3px 12px #42372930;font-size:13px}button.primary{background:#d9473f;color:white}button:active{transform:scale(.97)}
+@media(max-width:600px){.panel{padding:8px 9px;font-size:11px}.brand{font-size:13px}.bottom{align-items:end}.message{max-width:35%;font-size:11px}.controls{max-width:65%}button{padding:9px;font-size:11px}}
+</style></head><body>
 <div id="game"></div>
-<div class="hud"><div class="panel"><div class="brand">SERBA JIMAT</div><div>Retail Chronicles · Rounded Chibi</div></div><div class="stats"><div class="panel">⭐ XP <span id="xp">0</span></div><div class="panel">💵 RM <span id="cash">0</span></div></div></div>
-<div class="bottom"><div class="panel message" id="message">Welcome! Tap the floor to move Jiela. Explore your store.</div><div class="controls"><button id="switch">Switch: Jiela</button><button id="interact" class="primary">Interact +2 XP</button><button id="clean">Quick clean +3 XP</button></div></div>
+<div class="hud"><div class="panel"><div class="brand">SERBA JIMAT</div><div>Retail Chronicles · Character Personality</div></div><div class="stats"><div class="panel">⭐ XP <span id="xp">0</span></div><div class="panel">💵 RM <span id="cash">0</span></div></div></div>
+<div class="bottom"><div class="panel message" id="message">Welcome! Tap the floor to move Jiela.</div><div class="controls"><button id="switch">Switch: Jiela</button><button id="interact" class="primary">Stock task +2 XP</button><button id="clean">Quick clean +3 XP</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 const root=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0xe9e1d2);
@@ -29,76 +26,44 @@ for(let i=0;i<6;i++){const x=-6.5+i*2.5;block(1.8,2.8,.65,wood,x,1.25,-5.6);for(
 block(3.4,1.15,1.2,red,5.7,.45,3.8);block(3.5,.12,1.25,wood,5.7,1.08,3.8);block(.7,.9,.65,dark,5.7,1.55,3.8);
 function plant(x,z){block(.55,.5,.55,wood,x,.1,z);for(let i=0;i<5;i++)ball(.15,.32,.15,green,x+Math.sin(i*1.3)*.22,.65+Math.cos(i)*.13,z+Math.cos(i*1.3)*.22,scene)}plant(-7,5);plant(8,-2);plant(-7,-2);
 block(5,.15,.25,red,0,3.45,-7.25);block(5,.8,.12,red,0,3.1,-7.25);
-
 function character(isJiela,x,z){
  const g=new THREE.Group(),skin=isJiela?skinJ:skinP;
- // Rounded uniform body, apron and soft chibi proportions
- ball(.36,.48,.27,white,0,1.25,0,g);
- ball(.29,.39,.07,red,0,1.18,.245,g);ball(.24,.2,.075,red,0,1.52,.235,g);
- const leftArm=new THREE.Group(),rightArm=new THREE.Group();
- leftArm.position.set(-.36,1.48,0);rightArm.position.set(.36,1.48,0);
- ball(.105,.29,.12,navy,0,-.18,0,leftArm);ball(.12,.13,.13,skin,0,-.43,.015,leftArm);
- ball(.105,.29,.12,navy,0,-.18,0,rightArm);ball(.12,.13,.13,skin,0,-.43,.015,rightArm);
- g.add(leftArm,rightArm);
- // Rounded legs pivot at hips for walking animation
+ ball(.36,.48,.27,white,0,1.25,0,g);ball(.29,.39,.07,red,0,1.18,.245,g);ball(.24,.2,.075,red,0,1.52,.235,g);
+ const leftArm=new THREE.Group(),rightArm=new THREE.Group();leftArm.position.set(-.36,1.48,0);rightArm.position.set(.36,1.48,0);
+ ball(.105,.29,.12,navy,0,-.18,0,leftArm);ball(.12,.13,.13,skin,0,-.43,.015,leftArm);ball(.105,.29,.12,navy,0,-.18,0,rightArm);ball(.12,.13,.13,skin,0,-.43,.015,rightArm);g.add(leftArm,rightArm);
  const leftLeg=new THREE.Group(),rightLeg=new THREE.Group();leftLeg.position.set(-.16,.82,0);rightLeg.position.set(.16,.82,0);
- ball(.115,.34,.13,dark,0,-.25,0,leftLeg);ball(.16,.105,.23,shoe,0,-.54,.07,leftLeg);
- ball(.115,.34,.13,dark,0,-.25,0,rightLeg);ball(.16,.105,.23,shoe,0,-.54,.07,rightLeg);g.add(leftLeg,rightLeg);
- // Large rounded face and neck
- ball(.13,.15,.13,skin,0,1.68,0,g);
- ball(.43,.46,.39,skin,0,2.12,.04,g);
- if(isJiela){
-   // Smooth navy hijab cap, cheek-framing sides and shoulder drape
-   ball(.445,.48,.405,navy,0,2.18,-.045,g);
-   ball(.345,.37,.34,skin,0,2.1,.31,g);
-   ball(.16,.34,.23,navy,-.31,1.88,.02,g);ball(.16,.34,.23,navy,.31,1.88,.02,g);
-   ball(.39,.16,.32,navy,0,1.78,-.02,g);
- }else{
-   // Soft rounded hair cap and side locks
-   ball(.435,.24,.4,hair,0,2.43,-.005,g);
-   ball(.13,.2,.18,hair,-.34,2.25,.02,g);ball(.13,.2,.18,hair,.34,2.25,.02,g);
-   ball(.24,.09,.12,hair,0,2.36,.36,g);
- }
- // Big eyes, tiny nose, smile and blush
- for(const sx of [-.145,.145]){
-   ball(.045,.065,.035,eyeMat,sx,2.16,.635,g);
-   ball(.012,.018,.012,white,sx-.012,2.18,.663,g);
-   ball(.065,.035,.018,cheekMat,sx*1.75,2.02,.61,g);
- }
+ ball(.115,.34,.13,dark,0,-.25,0,leftLeg);ball(.16,.105,.23,shoe,0,-.54,.07,leftLeg);ball(.115,.34,.13,dark,0,-.25,0,rightLeg);ball(.16,.105,.23,shoe,0,-.54,.07,rightLeg);g.add(leftLeg,rightLeg);
+ ball(.13,.15,.13,skin,0,1.68,0,g);ball(.43,.46,.39,skin,0,2.12,.04,g);
+ if(isJiela){ball(.445,.48,.405,navy,0,2.18,-.045,g);ball(.345,.37,.34,skin,0,2.1,.31,g);ball(.16,.34,.23,navy,-.31,1.88,.02,g);ball(.16,.34,.23,navy,.31,1.88,.02,g);ball(.39,.16,.32,navy,0,1.78,-.02,g)}
+ else{ball(.435,.24,.4,hair,0,2.43,-.005,g);ball(.13,.2,.18,hair,-.34,2.25,.02,g);ball(.13,.2,.18,hair,.34,2.25,.02,g);ball(.24,.09,.12,hair,0,2.36,.36,g)}
+ const eyes=[],mouth= new THREE.Group();g.add(mouth);
+ for(const sx of [-.145,.145]){const eye=ball(.045,.065,.035,eyeMat,sx,2.16,.635,g);ball(.012,.018,.012,white,sx-.012,2.18,.663,g);ball(.065,.035,.018,cheekMat,sx*1.75,2.02,.61,g);eyes.push(eye)}
  ball(.025,.025,.02,skin,0,2.07,.65,g);
- const smile=new THREE.Mesh(new THREE.TorusGeometry(.055,.009,8,16,Math.PI),mat(0x75453b));smile.position.set(0,2.0,.645);smile.rotation.z=Math.PI;g.add(smile);
+ const smile=new THREE.Mesh(new THREE.TorusGeometry(.055,.009,8,16,Math.PI),mat(0x75453b));smile.position.set(0,2.0,.645);smile.rotation.z=Math.PI;mouth.add(smile);
  ball(.07,.09,.025,badge,.2,1.48,.3,g);
- g.position.set(x,0,z);scene.add(g);
- g.userData={leftLeg,rightLeg,leftArm,rightArm,walking:false,phase:0};
- return g;
+ g.position.set(x,0,z);scene.add(g);g.userData={leftLeg,rightLeg,leftArm,rightArm,eyes,smile,walking:false,phase:0,blinkAt:1.5+Math.random()*2,blink:0,emotion:'normal'};return g;
 }
 const jiela=character(true,-2,2),paan=character(false,0,2);let active=jiela,activeName='Jiela',xp=0,cash=0,target=null;
 function update(){document.querySelector('#xp').textContent=xp;document.querySelector('#cash').textContent=cash;document.querySelector('#switch').textContent='Switch: '+activeName}
+function setEmotion(c,kind){const u=c.userData;u.emotion=kind;u.emotionUntil=performance.now()+3500;u.smile.visible=kind!=='tired';u.eyes.forEach(e=>{e.scale.y=kind==='tired'?.45:1});document.querySelector('#message').textContent=kind==='happy'?activeName+' looks happy after finishing the task!':kind==='tired'?activeName+' is looking tired after the hard work.':activeName+' is focused on the job.'}
 function moveTo(p){target=new THREE.Vector3(Math.max(-8.5,Math.min(8.5,p.x)),0,Math.max(-6.5,Math.min(6.5,p.z)))}
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 renderer.domElement.addEventListener('pointerdown',e=>{pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const p=new THREE.Vector3();if(raycaster.ray.intersectPlane(ground,p))moveTo(p)});
 document.addEventListener('keydown',e=>{const step=.45,v=active.position.clone();if(['w','ArrowUp'].includes(e.key))v.z-=step;else if(['s','ArrowDown'].includes(e.key))v.z+=step;else if(['a','ArrowLeft'].includes(e.key))v.x-=step;else if(['d','ArrowRight'].includes(e.key))v.x+=step;else return;moveTo(v)});
 document.querySelector('#switch').onclick=()=>{active=active===jiela?paan:jiela;activeName=active===jiela?'Jiela':'Paan';target=null;update()};
-document.querySelector('#interact').onclick=()=>{xp+=2;cash+=1;document.querySelector('#message').textContent=activeName+' completed a store task. +2 XP, +RM1.';update()};
-document.querySelector('#clean').onclick=()=>{xp+=3;document.querySelector('#message').textContent=activeName+' tidied the shop. +3 XP!';update()};
+document.querySelector('#interact').onclick=()=>{xp+=2;cash+=1;setEmotion(active,'happy');update()};
+document.querySelector('#clean').onclick=()=>{xp+=3;setEmotion(active,'tired');update()};
 const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),time=clock.elapsedTime;
- for(const c of [jiela,paan]){
-  const moving=c===active&&target!==null;
-  if(moving){
-   const d=target.clone().sub(c.position);d.y=0;
-   if(d.length()<.12){target=null;c.userData.walking=false}
-   else{d.normalize();c.position.addScaledVector(d,.075);c.rotation.y=Math.atan2(d.x,d.z);c.userData.walking=true}
-  }else c.userData.walking=false;
-  const u=c.userData;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),time=clock.elapsedTime;
+ for(const c of [jiela,paan]){const u=c.userData,moving=c===active&&target!==null;
+  if(moving){const d=target.clone().sub(c.position);d.y=0;if(d.length()<.12){target=null;u.walking=false}else{d.normalize();c.position.addScaledVector(d,.075);c.rotation.y=Math.atan2(d.x,d.z);u.walking=true}}else u.walking=false;
   if(u.walking){u.phase+=dt*11;const swing=Math.sin(u.phase)*.48;u.leftLeg.rotation.x=swing;u.rightLeg.rotation.x=-swing;u.leftArm.rotation.x=-swing*.7;u.rightArm.rotation.x=swing*.7;c.position.y=Math.abs(Math.sin(u.phase*2))*.045}
-  else{u.leftLeg.rotation.x*=.75;u.rightLeg.rotation.x*=.75;u.leftArm.rotation.x*=.75;u.rightArm.rotation.x*=.75;c.position.y=Math.sin(time*2+(c===jiela?0:1))*0.018}
+  else{u.leftLeg.rotation.x*=.75;u.rightLeg.rotation.x*=.75;u.leftArm.rotation.x*=.75;u.rightArm.rotation.x*=.75;c.position.y=Math.sin(time*2+(c===jiela?0:1))*.018}
+  if(u.emotionUntil&&performance.now()>u.emotionUntil){u.emotion='normal';u.smile.visible=true;u.eyes.forEach(e=>e.scale.y=1);u.emotionUntil=0}
+  u.blinkAt-=dt;if(u.blinkAt<=0&&u.blink===0){u.blink=.14;u.blinkAt=2.2+Math.random()*3}
+  if(u.blink>0){u.blink-=dt;const scale=u.blink>.07?.12:Math.max(.12,1-u.blink/.07*.88);u.eyes.forEach(e=>e.scale.y=scale);if(u.blink<=0)u.eyes.forEach(e=>e.scale.y=u.emotion==='tired'?.45:1)}
  }
- renderer.render(scene,camera);
-}
+ renderer.render(scene,camera)}
 animate();update();
 addEventListener('resize',()=>{const a=innerWidth/innerHeight;camera.left=-8*a;camera.right=8*a;camera.top=8;camera.bottom=-8;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script>
-</body>
-</html>
+</script></body></html>

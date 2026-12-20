@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Retail Chronicles — Jiela GLB Test</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#eee6d8;font-family:system-ui,sans-serif}#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.tag{position:fixed;top:14px;left:14px;background:#fffaf0ee;border-radius:16px;padding:11px 15px;color:#263238;font-weight:700;box-shadow:0 4px 18px #51432b22}.tag strong{display:block;color:#b92f2b}.hint{position:fixed;bottom:14px;left:14px;right:14px;text-align:center;background:#fffaf0ee;border-radius:14px;padding:10px;color:#374047;font-size:13px}.error{position:fixed;left:14px;right:14px;top:90px;background:#fff1f0;color:#922b25;border-radius:12px;padding:12px;display:none}
+</style></head><body>
+<div id="stage"></div><div class="tag"><strong>SERBA JIMAT</strong>Jiela · Claude GLB model test</div><div class="error" id="error">Could not load the GLB. Check that primary_Download_jiela_serba_jimat.glb is uploaded beside this HTML file.</div><div class="hint">Drag to rotate · Scroll or pinch to zoom · GLB character preview</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+const root=document.querySelector('#stage');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xeee6d8);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.01,1000);camera.position.set(3,2.5,5);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff5e8,0x777b8b,2));const key=new THREE.DirectionalLight(0xffffff,2.6);key.position.set(-3,7,5);key.castShadow=true;scene.add(key);const fill=new THREE.DirectionalLight(0xffffff,.8);fill.position.set(4,3,-4);scene.add(fill);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.3,64),new THREE.MeshStandardMaterial({color:0xf4e4c8,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;floor.receiveShadow=true;scene.add(floor);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);controls.minDistance=1.5;controls.maxDistance=10;controls.maxPolarAngle=Math.PI*.49;
+new GLTFLoader().load('./primary_Download_jiela_serba_jimat.glb',gltf=>{const model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());model.position.sub(center);model.position.y+=size.y/2;const maxDim=Math.max(size.x,size.y,size.z);const scale=2.7/maxDim;model.scale.setScalar(scale);scene.add(model);controls.target.set(0,size.y*scale*.48,0);camera.position.set(maxDim*scale*1.1,maxDim*scale*.75,maxDim*scale*2.1);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.update();},undefined,err=>{console.error(err);document.querySelector('#error').style.display='block';});
+function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,camera)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>

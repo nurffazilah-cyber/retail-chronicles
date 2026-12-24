@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#f7ead7">
+<title>Retail Chronicles — The First Shift</title>
+<style>
+:root{--red:#c93d35;--cream:#fffaf0;--ink:#342d30}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9e1d2;color:var(--ink);font-family:system-ui,Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;z-index:3;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel{background:#fffaf0ed;border:1px solid #796b552b;border-radius:13px;padding:8px 11px;box-shadow:0 3px 12px #0002;font-size:12px;font-weight:700}
+.brand{font-size:15px;color:var(--red)}.stats{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}
+.bottom{position:fixed;z-index:3;bottom:10px;left:10px;right:10px;display:flex;align-items:end;justify-content:space-between;gap:8px;pointer-events:none}
+#message{max-width:40%;line-height:1.35}.actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:end;pointer-events:auto}
+button{border:0;border-radius:11px;padding:10px 12px;background:var(--cream);color:var(--ink);font-weight:800;font-size:12px;box-shadow:0 3px 10px #0002;touch-action:manipulation}
+button.primary{background:var(--red);color:white}button:disabled{opacity:.45}
+#taskbar{position:fixed;z-index:3;top:64px;left:10px;max-width:270px;pointer-events:none}
+#overlay{position:fixed;z-index:5;inset:0;background:#201b1dcc;display:grid;place-items:center;padding:18px}
+.dialog{width:min(480px,100%);background:#fffaf0;border-radius:20px;padding:22px;box-shadow:0 15px 50px #0005}
+.dialog h1{margin:0 0 6px;color:var(--red);font-size:25px}.dialog p{line-height:1.5;white-space:pre-line}.dialog button{margin-top:10px}
+#mobilePad{position:fixed;z-index:4;left:12px;bottom:84px;display:grid;grid-template-columns:42px 42px 42px;gap:4px;pointer-events:auto}
+#mobilePad button{padding:8px 0;background:#fffaf0dc;font-size:16px}
+.hidden{display:none!important}
+@media(max-width:650px){
+ .panel{font-size:10px;padding:7px 8px}.brand{font-size:13px}
+ #taskbar{top:58px;max-width:205px;font-size:10px}
+ #message{max-width:36%;font-size:10px}
+ button{font-size:10px;padding:9px}
+ .bottom{bottom:8px}.actions{max-width:64%}
+ #mobilePad{bottom:94px;grid-template-columns:38px 38px 38px}
+}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud">
+ <div class="panel"><div class="brand">SERBA JIMAT</div><div>RETAIL CHRONICLES · <span id="role">STAFF</span></div></div>
+ <div class="stats">
+  <div class="panel">DAY <span id="day">1</span></div>
+  <div class="panel">⭐ <span id="xp">0</span> XP</div>
+  <div class="panel">💵 RM <span id="cash">0.00</span></div>
+ </div>
+</div>
+<div id="taskbar" class="panel"><b>CHAPTER 1 · THE FIRST SHIFT</b><br>Jiela's first day at Serba Jimat.</div>
+<div id="mobilePad" class="hidden">
+ <span></span><button data-move="up">▲</button><span></span>
+ <button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button>
+</div>
+<div class="bottom">
+ <div class="panel" id="message">Welcome to Serba Jimat.</div>
+ <div class="actions">
+  <button id="switch">Switch: Jiela</button>
+  <button id="interact" class="primary" disabled>Interact</button>
+  <button id="pause">Menu</button>
+ </div>
+</div>
+<div id="overlay">
+ <div class="dialog" id="dialog">
+  <h1>Retail Chronicles</h1>
+  <b>CHAPTER 1 · THE FIRST SHIFT</b>
+  <p>Jiela's first day at Serba Jimat. Paan is supposed to train her, but a delivery arrives early, a customer is unhappy, and the price labels are not matching the cashier system.</p>
+  <p><b>Controls:</b> Tap the floor to move. Use the arrow pad or WASD on PC. Walk near a task station and press <b>Interact</b>.</p>
+  <button class="primary" id="start">Start shift</button>
+  <button id="reset">Reset saved game</button>
+ </div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xe9e1d2);
+const camera=new THREE.OrthographicCamera(-12,12,8,-8,.1,100);camera.position.set(13,16,13);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff4dc,0x78828c,2));const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-7,12,8);sun.castShadow=true;scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+const M={floor:mat(0xe4d8c4),wall:mat(0xf7edda),red:mat(0xc93d35),navy:mat(0x172d4c),white:mat(0xf8f5ed),dark:mat(0x30343a),wood:mat(0xb98555),green:mat(0x5e8d68),skin:mat(0xd9a17f),skin2:mat(0xb97852),hair:mat(0x20252c),shoe:mat(0x252a30),badge:mat(0xf3d88b),eye:mat(0x29242a),cheek:mat(0xe98d83),gold:mat(0xe3ae45)};
+function box(w,h,d,m,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function ball(rx,ry,rz,m,x,y,z,parent){const o=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),m);o.scale.set(rx,ry,rz);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+// Store shell and fixtures
+box(19,.35,15,M.floor,0,-.2,0);box(19,4,.25,M.wall,0,1.8,-7.5);box(.25,4,15,M.wall,-9.5,1.8,0);
+for(let i=0;i<6;i++){const x=-6.5+i*2.5;box(1.8,2.8,.65,M.wood,x,1.25,-5.6);for(let j=0;j<3;j++){box(1.68,.09,.72,M.white,x,.55+j*.78,-5.2);for(let k=0;k<3;k++){const cs=[0xe4a64c,0x6d9c9a,0xd36d58,0x9a83b5];box(.34,.48,.3,mat(cs[(i+j+k)%4]),x-.55+k*.55,.85+j*.78,-5.18)}}}
+box(3.4,1.15,1.2,M.red,5.7,.45,3.8);box(3.5,.12,1.25,M.wood,5.7,1.08,3.8);box(.7,.9,.65,M.dark,5.7,1.55,3.8);
+box(3.1,.9,.5,M.wood,-5, .45,1.2);box(3.2,.12,.6,M.red,-5,.93,1.2);
+function plant(x,z){box(.55,.5,.55,M.wood,x,.1,z);for(let i=0;i<5;i++)ball(.15,.32,.15,M.green,x+Math.sin(i*1.3)*.22,.65+Math.cos(i)*.13,z+Math.cos(i*1.3)*.22,scene)}plant(-7,5);plant(8,-2);plant(-7,-2);
+box(5,.15,.25,M.red,0,3.45,-7.25);box(5,.8,.12,M.red,0,3.1,-7.25);
+// Staff models with real pivot groups, so the walk cycle is coherent.
+function character(isJ,x,z){
+ const g=new THREE.Group(),skin=isJ?M.skin:M.skin2;
+ ball(.36,.48,.27,M.white,0,1.25,0,g);ball(.29,.39,.07,M.red,0,1.18,.245,g);ball(.24,.2,.075,M.red,0,1.52,.235,g);
+ const la=new THREE.Group(),ra=new THREE.Group();la.position.set(-.36,1.48,0);ra.position.set(.36,1.48,0);
+ ball(.105,.29,.12,M.navy,0,-.18,0,la);ball(.12,.13,.13,skin,0,-.43,.015,la);ball(.105,.29,.12,M.navy,0,-.18,0,ra);ball(.12,.13,.13,skin,0,-.43,.015,ra);g.add(la,ra);
+ const ll=new THREE.Group(),rl=new THREE.Group();ll.position.set(-.16,.82,0);rl.position.set(.16,.82,0);
+ ball(.115,.34,.13,M.dark,0,-.25,0,ll);ball(.16,.105,.23,M.shoe,0,-.54,.07,ll);ball(.115,.34,.13,M.dark,0,-.25,0,rl);ball(.16,.105,.23,M.shoe,0,-.54,.07,rl);g.add(ll,rl);
+ ball(.13,.15,.13,skin,0,1.68,0,g);ball(.43,.46,.39,skin,0,2.12,.04,g);
+ if(isJ){
+  // A layered hijab silhouette: compact crown, visible face panel and soft shoulder drape.
+  ball(.405,.445,.315,M.navy,0,2.19,-.055,g);
+  ball(.285,.335,.19,skin,0,2.12,.225,g);
+  ball(.135,.34,.19,M.navy,-.285,1.98,.015,g);
+  ball(.135,.34,.19,M.navy,.285,1.98,.015,g);
+  ball(.335,.145,.245,M.navy,0,1.79,-.015,g);
+  ball(.11,.055,.025,M.navy,0,2.435,.20,g);
+ } else{ball(.435,.24,.4,M.hair,0,2.43,-.005,g);ball(.13,.2,.18,M.hair,-.34,2.25,.02,g);ball(.13,.2,.18,M.hair,.34,2.25,.02,g)}
+ const eyes=[];for(const sx of [-.115,.115]){eyes.push(ball(.038,.058,.026,M.eye,sx,2.16,.405,g));ball(.055,.027,.014,M.cheek,sx*1.8,2.02,.39,g)}
+ ball(.065,.085,.022,M.badge,.2,1.48,.3,g);
+ g.position.set(x,0,z);scene.add(g);g.userData={la,ra,ll,rl,phase:0};return g
+}
+const jiela=character(true,-2,2),paan=character(false,0,2);let active=jiela,activeName='Jiela';
+const stations=[
+ {id:'stock',name:'Sort delivery cartons',x:-5,z:-3.8,done:false,desc:'Restock the empty shelf and face up the products.'},
+ {id:'customer',name:'Resolve price-label complaint',x:0,z:1.5,done:false,desc:'A customer needs help finding an item.'},
+ {id:'cashier',name:'Investigate price mismatch',x:5.5,z:2.2,done:false,desc:'Scan the item and give the correct change.'},
+ {id:'clean',name:'Prepare aisle for closing',x:-5,z:4.2,done:false,desc:'Pick up litter and make the aisle safe.'}
+];
+const markers=[];
+for(const s of stations){const ring=new THREE.Mesh(new THREE.CylinderGeometry(.72,.72,.025,32),new THREE.MeshStandardMaterial({color:0xe3ae45,transparent:true,opacity:.5}));ring.position.set(s.x,.015,s.z);scene.add(ring);markers.push(ring);const sign=box(.65,.55,.08,M.red,s.x,1.65,s.z-0.6);ball(.12,.12,.08,M.gold,s.x,1.75,s.z-.54,scene)}
+let xp=0,cash=0,day=1,started=false,shiftDone=false,taskIndex=0,moveTarget=null,keys={};
+let save={};
+try{save=JSON.parse(localStorage.getItem('retailChroniclesSave')||'{}')}catch(e){}
+xp=save.xp||0;cash=save.cash||0;day=save.day||1;
+const role=()=>xp>=500?'Store Manager':xp>=300?'Assistant Manager':xp>=150?'Supervisor':'Staff';
+function persist(){localStorage.setItem('retailChroniclesSave',JSON.stringify({xp,cash,day}))}
+function updateHUD(){$('xp').textContent=xp;$('cash').textContent=cash.toFixed(2);$('day').textContent=day;$('role').textContent=role().toUpperCase();$('switch').textContent='Switch: '+activeName}
+function remaining(){return stations.filter(s=>!s.done).length}
+function updateTask(){const s=stations.find(x=>!x.done);$('taskbar').textContent=shiftDone?'Shift complete! Great work.':!started?'Today\'s shift: waiting to start.':s?'TASKS LEFT '+remaining()+' · Next: '+s.name:'All tasks complete — close the shop!';$('interact').textContent=shiftDone?'Next day':'Interact';$('interact').disabled=!started}
+function say(t){$('message').textContent=t}
+function nearest(){let best=null,dist=99;for(const s of stations){if(s.done)continue;const d=Math.hypot(active.position.x-s.x,active.position.z-s.z);if(d<dist){dist=d;best=s}}return dist<2.0?best:null}
+function interact(){
+ if(!started){openDialog('Start your shift','Tap Start shift to begin your day.');return}
+ if(shiftDone){day++;stations.forEach(s=>s.done=false);shiftDone=false;started=true;persist();updateTask();updateHUD();say('Day '+day+': Paan has a new briefing for you. The story continues!');openDialog('Chapter 1 · The next morning','Paan: “Morning, Jiela. Yesterday went well. Today we have a new challenge — let’s see how you handle it.”', [['Start the next shift',()=>{}]]);return}
+ const s=nearest();if(!s){say('Walk closer to a task marker, then tap Interact.');return}
+ if(s.id==='stock'){
+  openDialog('Mission 1 · Delivery datang awal',
+   'Paan: “These cartons were meant for the hardware aisle, but the labels are mixed up. If we put them on the wrong shelf, customers will not find anything.”\n\nWhat is your first move?',
+   [['Check the carton labels and sort by SKU',()=>finishTask(s,'You checked the labels and sorted the cartons correctly. Paan: “Nice catch, Jiela. That is how we avoid a messy shelf.”',18,4)],
+    ['Put everything wherever there is space',()=>say('Paan: “Hold on — that will create more work. Check the labels first.”')]]);return
+ }
+ if(s.id==='customer'){
+  openDialog('Mission 2 · Customer pertama',
+   'Customer: “Excuse me! The shelf says RM8.90, but the price tag is missing. How am I supposed to know the price?”\n\nJiela needs to calm the customer and verify the price.',
+   [['Apologise, check the shelf label and verify the price',()=>finishTask(s,'The customer accepts the explanation. Jiela learns to verify before promising a price.',20,5)],
+    ['Guess the price to make them happy',()=>say('Paan: “Never guess a price. Verify it first, then explain clearly.”')]]);return
+ }
+ if(s.id==='cashier'){
+  openDialog('Mission 3 · Salah harga!',
+   'At the cashier, the system shows RM10.90 but the shelf label says RM8.90. The customer is waiting. What should Jiela do?',
+   [['Pause the transaction and call Paan to verify the label',()=>finishTask(s,'Paan checks the promotion list and confirms the shelf label. The price is corrected before payment.',22,6)],
+    ['Charge RM10.90 without checking',()=>say('That could lead to a complaint. Check the displayed price and promotion first.')]]);return
+ }
+ if(s.id==='clean'){
+  openDialog('Mission 4 · Sebelum closing',
+   'The store is almost closing. A torn carton is blocking the aisle, and Paan asks Jiela to make the area safe before the closing report.',
+   [['Clear the carton, check the aisle and report the issue',()=>finishTask(s,'The aisle is safe. Paan: “Good work. You looked after the store, not just the shelves.”',16,4)],
+    ['Leave it for the morning team',()=>say('Paan: “Let’s leave the aisle safe for everyone before we go.”')]]);return
+ }
+}
+function finishTask(s,message,points,money){s.done=true;xp+=points;cash+=money;persist();updateHUD();updateTask();say(message+' +'+points+' XP');if(!remaining()){shiftDone=true;updateTask();openDialog('6:15 PM · Shift complete!','Paan: “Not bad for your first day, Jiela. We had a delivery problem, a price complaint and a busy cashier. You handled it.”\n\nJiela: “I was nervous this morning. Tomorrow I will be faster.”\n\nYour first shift is complete. Your performance and XP have been saved.',[['Close shift',()=>{say('Shift closed. Well done, '+activeName+'!');updateTask()}]])}}
+function openDialog(title,body,choices){const d=$('dialog');d.innerHTML='<h1>'+title+'</h1><p>'+body+'</p>';if(choices){for(const [label,fn] of choices){const b=document.createElement('button');b.className='primary';b.textContent=label;b.onclick=()=>{$('overlay').classList.add('hidden');fn()};d.appendChild(b)}}else{const b=document.createElement('button');b.className='primary';b.textContent='Got it';b.onclick=()=>$('overlay').classList.add('hidden');d.appendChild(b)}$('overlay').classList.remove('hidden')}
+function startShift(){
+ started=true;shiftDone=false;stations.forEach(s=>s.done=false);
+ $('mobilePad').classList.remove('hidden');updateTask();
+ openDialog('7:45 AM · Staff briefing',
+  'Paan: “Morning, Jiela. First day, right? Stay close and ask if you are unsure.”\n\nJiela: “I will. I hope I do not mess anything up.”\n\nPaan: “Relax. We have a small problem already — the delivery came before we finished yesterday’s stock.”',
+  [['“Okay, let’s sort the stock first.”',()=>{$('overlay').classList.add('hidden');say('Paan: “Good attitude. Meet me at the delivery cartons.”')}],
+   ['“Can you show me what to do?”',()=>{$('overlay').classList.add('hidden');say('Paan: “Of course. I will guide you through it.”')} ]]);
+}
+$('start').onclick=startShift;$('switch').onclick=()=>{active=active===jiela?paan:jiela;activeName=active===jiela?'Jiela':'Paan';moveTarget=null;updateHUD();say('You are now playing as '+activeName+'.')};
+$('interact').onclick=interact;$('pause').onclick=()=>openDialog('Shift menu','Your progress saves automatically. Current role: '+role()+'.', [['Resume',()=>{}],['Close shift',()=>{if(remaining()===0){shiftDone=true;updateTask()}else say('Finish the remaining tasks before closing the shop.')} ]]);
+$('reset').onclick=()=>{localStorage.removeItem('retailChroniclesSave');location.reload()};
+function point(e){const r=renderer.domElement.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height)*2+1}}
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+renderer.domElement.addEventListener('pointerdown',e=>{if(!started||!$('overlay').classList.contains('hidden'))return;const p=point(e);mouse.set(p.x,p.y);ray.setFromCamera(mouse,camera);const v=new THREE.Vector3();if(ray.ray.intersectPlane(ground,v)){moveTarget=new THREE.Vector3(Math.max(-8.5,Math.min(8.5,v.x)),0,Math.max(-6.5,Math.min(6.5,v.z)))}});
+function moveDir(dir){if(!started)return;const v=active.position.clone();if(dir==='up')v.z-=.8;if(dir==='down')v.z+=.8;if(dir==='left')v.x-=.8;if(dir==='right')v.x+=.8;moveTarget=v}
+document.querySelectorAll('[data-move]').forEach(b=>{const d=b.dataset.move;b.addEventListener('pointerdown',e=>{e.preventDefault();moveDir(d)})});
+window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ if(started&&moveTarget){const d=moveTarget.clone().sub(active.position);d.y=0;if(d.length()<.12)moveTarget=null;else{d.normalize();active.position.addScaledVector(d,dt*3.1);active.rotation.y=THREE.MathUtils.damp(active.rotation.y,Math.atan2(d.x,d.z),8,dt);active.userData.walk=true}}
+ if(started){const v=active.position.clone(),speed=dt*3.2;let moved=false;if(keys.w||keys.arrowup){v.z-=speed;moved=true}if(keys.s||keys.arrowdown){v.z+=speed;moved=true}if(keys.a||keys.arrowleft){v.x-=speed;moved=true}if(keys.d||keys.arrowright){v.x+=speed;moved=true}if(moved){active.position.copy(v);moveTarget=null;active.rotation.y=THREE.MathUtils.damp(active.rotation.y,Math.atan2(v.x-active.position.x,v.z-active.position.z),5,dt)}}
+ for(const c of [jiela,paan]){const u=c.userData,walking=c===active&&!!moveTarget; if(walking){u.phase+=dt*8;const sw=Math.sin(u.phase)*.34;u.ll.rotation.x=sw;u.rl.rotation.x=-sw;u.la.rotation.x=-sw*.65;u.ra.rotation.x=sw*.65;c.position.y=Math.abs(Math.sin(u.phase*2))*.025}else{u.ll.rotation.x=THREE.MathUtils.damp(u.ll.rotation.x,0,8,dt);u.rl.rotation.x=THREE.MathUtils.damp(u.rl.rotation.x,0,8,dt);u.la.rotation.x=THREE.MathUtils.damp(u.la.rotation.x,0,8,dt);u.ra.rotation.x=THREE.MathUtils.damp(u.ra.rotation.x,0,8,dt);c.position.y=Math.sin(t*2)*.008}}
+ const near=nearest();$('interact').disabled=!started||(!near&&!shiftDone);if(near)$('interact').textContent='Interact: '+near.name;else if(!shiftDone)$('interact').textContent='Interact';
+ stations.forEach((s,i)=>{markers[i].material.opacity=s.done?.08:(near===s?.9:.45);markers[i].material.color.set(s.done?0x69a77a:0xe3ae45)});
+ renderer.render(scene,camera)}
+updateHUD();updateTask();animate();
+addEventListener('resize',()=>{const a=innerWidth/innerHeight;camera.left=-8*a;camera.right=8*a;camera.top=8;camera.bottom=-8;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
